@@ -1,2 +1,4 @@
 requests
 pyjwt
+boto3
+crhelper
