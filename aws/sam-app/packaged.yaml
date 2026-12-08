@@ -833,6 +833,8 @@ Resources:
       FunctionName: CloudSyncTriggerStateMachineFunction
       CodeUri: s3://aws-sam-cli-managed-default-samclisourcebucket-5bpg79c8x6lw/f05d9ce159789b8b608e746226cc0a5f
       Handler: app.lambda_handler
+      Layers:
+      - Ref: SharedLayer
       Policies:
       - Version: '2012-10-17'
         Statement:
