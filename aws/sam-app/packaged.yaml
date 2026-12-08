@@ -363,7 +363,7 @@ Resources:
     Properties:
       LayerName: CloudSyncSharedLayer
       Description: Common functions
-      ContentUri: s3://aws-sam-cli-managed-default-samclisourcebucket-5bpg79c8x6lw/f5696cb90cbf3ba0f040073b72a1e566
+      ContentUri: s3://aws-sam-cli-managed-default-samclisourcebucket-5bpg79c8x6lw/333d578b703cc4791d5288e460676dd4
       CompatibleRuntimes:
       - python3.11
       RetentionPolicy: Delete
