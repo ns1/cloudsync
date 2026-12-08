@@ -772,6 +772,8 @@ Resources:
       FunctionName: CloudSyncTriggerStateMachineFunction
       CodeUri: ./src/trigger_state_machine
       Handler: app.lambda_handler
+      Layers:
+        - !Ref SharedLayer
       Policies:
         - Version: "2012-10-17"
           Statement:

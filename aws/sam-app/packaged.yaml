@@ -363,7 +363,7 @@ Resources:
     Properties:
       LayerName: CloudSyncSharedLayer
       Description: Common functions
-      ContentUri: s3://aws-sam-cli-managed-default-samclisourcebucket-5bpg79c8x6lw/3f16614ddcd7a6ab5ff82ae23d0a9ad6
+      ContentUri: s3://aws-sam-cli-managed-default-samclisourcebucket-5bpg79c8x6lw/f5696cb90cbf3ba0f040073b72a1e566
       CompatibleRuntimes:
       - python3.11
       RetentionPolicy: Delete
@@ -456,7 +456,7 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       FunctionName: CloudSyncDNSUpdateFunction
-      CodeUri: s3://aws-sam-cli-managed-default-samclisourcebucket-5bpg79c8x6lw/c976bc921feb36a5321906a6899cd6e7
+      CodeUri: s3://aws-sam-cli-managed-default-samclisourcebucket-5bpg79c8x6lw/af4d14f2226ead4d978e200d06ae827c
       Handler: app.handler
       Timeout: 10
       Role:
@@ -563,7 +563,7 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       FunctionName: CloudSyncConfigureFunction
-      CodeUri: s3://aws-sam-cli-managed-default-samclisourcebucket-5bpg79c8x6lw/fc411ec2fe8e5e76ff7e0f2fe6ca955b
+      CodeUri: s3://aws-sam-cli-managed-default-samclisourcebucket-5bpg79c8x6lw/852c6fd1891441ca9f60192aea01c299
       Handler: app.configure_application
       Timeout: 300
       Role:
@@ -646,7 +646,7 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       FunctionName: CloudSyncSnapshotFunction
-      CodeUri: s3://aws-sam-cli-managed-default-samclisourcebucket-5bpg79c8x6lw/9289b17e36a17a604448102e721dd18f
+      CodeUri: s3://aws-sam-cli-managed-default-samclisourcebucket-5bpg79c8x6lw/40a368f6d7510385de68c21c94e64ce2
       Handler: app.lambda_handler
       Role:
         Fn::GetAtt:
@@ -670,7 +670,7 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       FunctionName: CloudSyncSnapshotListFunction
-      CodeUri: s3://aws-sam-cli-managed-default-samclisourcebucket-5bpg79c8x6lw/e64cc066d9cca11e1b6d219dcab8d537
+      CodeUri: s3://aws-sam-cli-managed-default-samclisourcebucket-5bpg79c8x6lw/c92e5fb374be0fddc414bd9b3e73bc4e
       Handler: app.lambda_handler
       Policies:
       - Version: '2012-10-17'
@@ -688,7 +688,7 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       FunctionName: CloudSyncHCSnapshotFunction
-      CodeUri: s3://aws-sam-cli-managed-default-samclisourcebucket-5bpg79c8x6lw/e0990863cf3034a7a9adc55e64151529
+      CodeUri: s3://aws-sam-cli-managed-default-samclisourcebucket-5bpg79c8x6lw/0c89d45ee3de3560ece0d8be9b9ca02d
       Handler: app.lambda_handler
       Role:
         Fn::GetAtt:
@@ -831,8 +831,10 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       FunctionName: CloudSyncTriggerStateMachineFunction
-      CodeUri: s3://aws-sam-cli-managed-default-samclisourcebucket-5bpg79c8x6lw/d8c6a1ab9a7a4e9e3a69ce88dab88777
+      CodeUri: s3://aws-sam-cli-managed-default-samclisourcebucket-5bpg79c8x6lw/f05d9ce159789b8b608e746226cc0a5f
       Handler: app.lambda_handler
+      Layers:
+      - Ref: SharedLayer
       Policies:
       - Version: '2012-10-17'
         Statement:
