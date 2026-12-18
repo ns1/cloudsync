@@ -1,7 +1,7 @@
 from typing import List
 import json
 import jwt
-from datetime import datetime
+import time
 import requests
 import functools
 import constants
@@ -18,12 +18,15 @@ def parse_token_response(token_res, token_endpoint, context):
             f"Response: {token_res.text}"
         ) from exc
 
-    if 'data' not in tokens:
+    data = tokens.get('data') if isinstance(tokens, dict) else None
+    if not isinstance(data, dict) or any(
+        not isinstance(data.get(name), str) or not data[name].strip()
+        for name in ('access_token', 'refresh_token')
+    ):
         raise Exception(
             f"Token request returned unexpected JSON during {context}. "
             f"Status: {token_res.status_code}. "
-            f"Endpoint: {token_endpoint}. "
-            f"Response: {token_res.text}"
+            f"Endpoint: {token_endpoint}. Expected a nonempty access/refresh token pair."
         )
 
     return tokens
@@ -101,61 +104,55 @@ def snapshot_zone(
 
     return ans
 
+def _renew_tokens(token_endpoint, secret_handler):
+    refresh_token = secret_handler.get_if_present(constants.REFRESH_TOKEN_NAME)
+    tokens = None
+    if refresh_token:
+        token_res = requests.post(
+            token_endpoint,
+            headers={'Authorization': f"Bearer {refresh_token}"}
+        )
+        if token_res.status_code == 200:
+            try:
+                tokens = parse_token_response(token_res, token_endpoint, "refresh-token renewal")
+            except Exception:
+                tokens = None
+
+    if tokens is None:
+        token_res = get_tokens_using_api_key(token_endpoint, secret_handler)
+        tokens = parse_token_response(token_res, token_endpoint, "api-key exchange")
+
+    access_token = tokens['data']['access_token']
+    secret_handler.upsert(constants.ACCESS_TOKEN_NAME, access_token)
+    secret_handler.upsert(constants.REFRESH_TOKEN_NAME, tokens['data']['refresh_token'])
+    return access_token
+
+
 def insert_token(func):
     @functools.wraps(func)
     def wrapper(*args, **kwargs):
         endpoint, _, secret_handler = args
         token_endpoint = f"{endpoint}/token"
 
-        # attempt to use existing access token
         access_token = secret_handler.get_if_present(constants.ACCESS_TOKEN_NAME)
-
+        needs_renewal = True
         if access_token:
-            decoded_token = jwt.decode(access_token, options={"verify_signature": False})
-            exp_time = datetime.fromtimestamp(decoded_token['exp'])
-            time_to_expire = (exp_time - datetime.now()).total_seconds()
+            try:
+                decoded_token = jwt.decode(access_token, options={"verify_signature": False})
+                if decoded_token['exp'] - time.time() >= constants.TOKEN_REFRESH_WINDOW:
+                    needs_renewal = False
+            except (jwt.InvalidTokenError, KeyError, TypeError, ValueError, OverflowError):
+                pass
 
-        # renewal if nearing expiry
-        if not access_token or time_to_expire < constants.TOKEN_REFRESH_WINDOW:
-            refresh_token = secret_handler.get_if_present(constants.REFRESH_TOKEN_NAME)
-            tokens = None
+        if needs_renewal:
+            access_token = _renew_tokens(token_endpoint, secret_handler)
 
-            if refresh_token:
-                token_res = requests.post(
-                    token_endpoint,
-                    headers={'Authorization': f"Bearer {refresh_token}"}
-                )
-
-                if token_res.status_code == 200:
-                    try:
-                        tokens = parse_token_response(
-                            token_res,
-                            token_endpoint,
-                            "refresh-token renewal",
-                        )
-                    except Exception:
-                        tokens = None
-            # if failed to renew with refresh_token, use the api_key
-            if tokens is None:
-                token_res = get_tokens_using_api_key(token_endpoint, secret_handler)
-                tokens = parse_token_response(
-                    token_res,
-                    token_endpoint,
-                    "api-key exchange",
-                )
-
-            # update secret manager
-            secret_handler.upsert(constants.ACCESS_TOKEN_NAME, tokens['data']['access_token'])
-            secret_handler.upsert(constants.REFRESH_TOKEN_NAME, tokens['data']['refresh_token'])
-
-            access_token = tokens['data']['access_token']
-
-        # insert token
-        headers = {
-            'Authorization' : f"Bearer {access_token}"
-        }
-
-        return func(*args[:-1], **kwargs, headers=headers)
+        response = func(*args[:-1], **kwargs, headers={'Authorization': f"Bearer {access_token}"})
+        if response.status_code == 401:
+            # Rotation can invalidate an otherwise unexpired cached token.
+            access_token = _renew_tokens(token_endpoint, secret_handler)
+            response = func(*args[:-1], **kwargs, headers={'Authorization': f"Bearer {access_token}"})
+        return response
     return wrapper
     
 

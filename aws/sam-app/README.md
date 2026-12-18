@@ -28,6 +28,8 @@ When zones and records are created, changed, and deleted, events are automatical
 
 You will need to provide an NS1 API key when installing the stack. A secret in AWS Secrets Manager is created for this key. When the `dns_updates` Lambda initializes it will request the key from Secrets Manager and store it in memory for the lifetime of the Lambda execution environment.
 
+The client renews missing, malformed, or nearly expired access tokens using its refresh token, then falls back to the stored API key if renewal is rejected or returns an invalid token pair. A `401` from the DNS endpoint also triggers renewal, even when the cached access token has not expired, followed by one retry of the same request. Replacement access and refresh tokens are saved in Secrets Manager and the local cache. A second `401`, other DNS errors, or a failed API-key exchange remain failures for the existing queue or snapshot retry handling; authentication recovery does not loop indefinitely.
+
 This template creates several IAM roles. Most of them are scoped to resources that the stack creates, such as the SQS queues, Secrets Manager secrets, CloudTrail bucket, and Step Functions state machine.
 
 One exception is `Route53NSUpdaterRole`, which grants `route53:ChangeResourceRecordSets` on hosted zones in the account, but only for `NS` record changes. That role is assumable only by the AWS principal identified by the `AccountId` and `LambdaRoleName` parameters, so the stack does create a write-capable role for existing Route 53 resources.
